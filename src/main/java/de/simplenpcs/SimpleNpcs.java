@@ -66,8 +66,8 @@ public class SimpleNpcs extends JavaPlugin implements Listener, TabExecutor {
 
     private static final double VIEW_DISTANCE = 48.0;
     private static final long COOLDOWN_MS = 300;
-    /** Index der "Skin-Layer"-Metadaten bei Spieler-Entities (1.17 bis 1.21.x). */
-    private static final int SKIN_LAYERS_INDEX = 17;
+    /** Index der "Skin-Layer"-Metadaten bei Spieler-Entities ab 1.21.9 (davor 17). */
+    private static final int SKIN_LAYERS_INDEX = 16;
 
     private File dataFile;
     private YamlConfiguration data;
