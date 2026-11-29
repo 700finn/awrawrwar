@@ -14,7 +14,7 @@
     <maven.compiler.target>21</maven.compiler.target>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <!-- Nur zum Kompilieren. Auf dem Server muss ein aktuelles PacketEvents-Plugin laufen (1.21.11-Support). -->
-    <packetevents.version>2.9.5</packetevents.version>
+    <packetevents.version>2.11.0</packetevents.version>
   </properties>
 
   <repositories>
