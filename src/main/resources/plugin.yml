@@ -1,0 +1,16 @@
+name: SimpleNpcs
+version: ${project.version}
+main: de.simplenpcs.SimpleNpcs
+api-version: '1.21'
+description: Spieler-NPCs mit Skin und Befehlen bei Links- und Rechtsklick
+depend:
+  - packetevents
+commands:
+  npc:
+    description: NPCs verwalten
+    usage: /npc <create|delete|list|action|skin|move|tp>
+    permission: simplenpcs.admin
+permissions:
+  simplenpcs.admin:
+    description: Erlaubt die Verwaltung von NPCs
+    default: op
