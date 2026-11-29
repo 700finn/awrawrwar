@@ -66,6 +66,8 @@ public class SimpleNpcs extends JavaPlugin implements Listener, TabExecutor {
 
     private static final double VIEW_DISTANCE = 48.0;
     private static final long COOLDOWN_MS = 300;
+    /** Eintrag in der Aktionsliste, der eine Wartezeit (in Sekunden) darstellt. */
+    private static final String DELAY_PREFIX = "[delay] ";
     /** Index der "Skin-Layer"-Metadaten bei Spieler-Entities ab 1.21.9 (davor 17). */
     private static final int SKIN_LAYERS_INDEX = 16;
 
@@ -333,13 +335,34 @@ public class SimpleNpcs extends JavaPlugin implements Listener, TabExecutor {
         }
         cooldowns.put(player.getUniqueId(), now);
 
+        long delayTicks = 0;
         for (String raw : new ArrayList<>(npc.commands)) {
-            String c = raw.replace("%player%", player.getName());
-            if (c.startsWith("[player] ")) {
-                player.performCommand(c.substring("[player] ".length()));
-            } else {
-                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), c);
+            if (raw.startsWith(DELAY_PREFIX)) {
+                try {
+                    double sec = Double.parseDouble(raw.substring(DELAY_PREFIX.length()).trim());
+                    delayTicks += Math.round(sec * 20);
+                } catch (NumberFormatException ignored) {
+                    // kaputter Eintrag -> ignorieren
+                }
+                continue;
             }
+            final String c = raw.replace("%player%", player.getName());
+            if (delayTicks <= 0) {
+                runEntry(player, c);
+            } else {
+                Bukkit.getScheduler().runTaskLater(this, () -> runEntry(player, c), delayTicks);
+            }
+        }
+    }
+
+    private void runEntry(Player player, String c) {
+        if (!player.isOnline()) {
+            return; // Spieler ist waehrend der Wartezeit gegangen
+        }
+        if (c.startsWith("[player] ")) {
+            player.performCommand(c.substring("[player] ".length()));
+        } else {
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), c);
         }
     }
 
@@ -459,6 +482,7 @@ public class SimpleNpcs extends JavaPlugin implements Listener, TabExecutor {
         send(s, "/npc move \"name\"  (zu dir verschieben)", NamedTextColor.YELLOW);
         send(s, "/npc tp \"name\"  (zum NPC teleportieren)", NamedTextColor.YELLOW);
         send(s, "/npc action \"name\" cmd \"befehl\"", NamedTextColor.YELLOW);
+        send(s, "/npc action \"name\" delay <sekunden>  (Wartezeit zwischen Befehlen)", NamedTextColor.YELLOW);
         send(s, "/npc action \"name\" list | remove <nr> | clear", NamedTextColor.YELLOW);
         send(s, "Befehle laufen als Konsole, %player% = Spielername. Mit \"[player] \" davor als Spieler.", NamedTextColor.GRAY);
     }
@@ -605,6 +629,20 @@ public class SimpleNpcs extends JavaPlugin implements Listener, TabExecutor {
                 saveNpc(npc);
                 send(sender, "Befehl hinzugefuegt: " + c, NamedTextColor.GREEN);
             }
+            case "delay" -> {
+                try {
+                    double sec = Double.parseDouble(stripQuotes(arg).replace(',', '.'));
+                    if (!(sec > 0 && sec <= 3600)) {
+                        throw new NumberFormatException();
+                    }
+                    String shown = (sec == Math.floor(sec)) ? String.valueOf((long) sec) : String.valueOf(sec);
+                    npc.commands.add(DELAY_PREFIX + shown);
+                    saveNpc(npc);
+                    send(sender, "Wartezeit hinzugefuegt: " + shown + " Sekunden", NamedTextColor.GREEN);
+                } catch (NumberFormatException ex) {
+                    send(sender, "Benutzung: /npc action \"name\" delay <sekunden> (0.05 bis 3600)", NamedTextColor.YELLOW);
+                }
+            }
             case "list" -> {
                 if (npc.commands.isEmpty()) {
                     send(sender, "Dieser NPC hat keine Befehle.", NamedTextColor.YELLOW);
@@ -651,7 +689,7 @@ public class SimpleNpcs extends JavaPlugin implements Listener, TabExecutor {
                 out.add("\"" + npc.display + "\"");
             }
         } else if (args.length == 3 && args[0].equalsIgnoreCase("action")) {
-            out.addAll(List.of("cmd", "list", "remove", "clear"));
+            out.addAll(List.of("cmd", "delay", "list", "remove", "clear"));
         }
         return out;
     }
